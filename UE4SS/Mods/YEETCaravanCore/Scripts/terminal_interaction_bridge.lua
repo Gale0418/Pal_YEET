@@ -165,8 +165,14 @@ function Bridge:install(callback)
         if not self:is_exact_terminal(object) then return end
         safe_call(callback, object)
     end
-    local pre = function() end
-    local ok, pre_id, post_id = pcall(register_hook, self.function_path, pre, post)
+    -- UE4SS 2281fa31: Blueprint hooks use argument 2 as post; argument 3
+    -- is ignored. Native /Script/ hooks instead have separate pre/post slots.
+    local ok, pre_id, post_id
+    if self.function_path:sub(1, 8) == "/Script/" then
+        ok, pre_id, post_id = pcall(register_hook, self.function_path, function() end, post)
+    else
+        ok, pre_id, post_id = pcall(register_hook, self.function_path, post)
+    end
     if not ok or type(pre_id) ~= "number" or type(post_id) ~= "number" then
         return false, "hook-registration-failed"
     end

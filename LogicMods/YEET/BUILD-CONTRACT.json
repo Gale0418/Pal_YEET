@@ -42,9 +42,13 @@
     "default_unlock": true
   },
   "placeholder_mesh": {
-    "policy": "reuse_existing_buildable_mesh_until_custom_asset_exists",
-    "candidate": "existing_small_storage_or_signboard",
-    "must_be_replaceable": true
+    "policy": "reuse_vanilla_flag_building_visual",
+    "candidate": "vanilla_flag_building",
+    "must_be_replaceable": true,
+    "selection_date": "2026-09-08",
+    "asset_path": null,
+    "asset_status": "pending_verified_vanilla_flag_path",
+    "save_compatibility": "preserve_existing_YEET_Terminal_WorkBench_row_until_migration_verified"
   },
   "authority": "host",
   "economy": "logistics_alpha",

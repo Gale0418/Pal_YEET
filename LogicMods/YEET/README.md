@@ -16,7 +16,7 @@ PalSchema 載入與出現在建造選單；工作台外觀／行為是刻意的 
 PMK 階段需要：
 
 1. 建立 `Mods/YEET` 資料夾與 `Actor` parent 的 `ModActor`。
-2. 建立 `Buildings/BP_YEETTerminal`，先把既有小型儲物箱或告示牌 mesh 做成可替換 placeholder。
+2. 建立 `Buildings/BP_YEETTerminal`，依 2026-09-08 使用者澄清，沿用帕魯現成旗子建築的外觀，不採用 Codex 自製旗幟。先核實原版資產路徑，再接建築與原生 F 互動。既有 `YEET_Terminal` 工作台相容資料列須保留，直到獨立候選與存檔遷移驗證通過。
 3. 將建築資料／配方接到建造選單，預設解鎖，配方採 `BUILD-CONTRACT.json`。
 4. 建立 `PrimaryAssetLabel`，Chunk ID 使用非 0 且與其他 MOD 不衝突。
 5. 打包後把同名 `YEET.pak` 放到 `Pal/Content/Paks/LogicMods/`；檢查 `ModActor` 路徑與檔名同名。

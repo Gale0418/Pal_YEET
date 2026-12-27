@@ -61,6 +61,26 @@ if ($readme -notmatch '按原生互動鍵 F') { throw 'YEETWORKSHOP: Workshop RE
 if ($readme -notmatch '不得再包一層') { throw 'YEETWORKSHOP: flat official Lua payload rule is undocumented' }
 
 if ($ReleaseReady) {
+    $evidencePath = Join-Path $Workspace 'LogicMods\YEET\RELEASE-EVIDENCE.json'
+    if (-not (Test-Path -LiteralPath $evidencePath -PathType Leaf)) {
+        throw 'YEETWORKSHOP: RELEASE BLOCKED — runtime evidence is missing.'
+    }
+    $evidence = Get-Content -LiteralPath $evidencePath -Raw -Encoding UTF8 | ConvertFrom-Json
+    foreach ($gate in @('save_reload', 'terminal_native_f', 'host_inventory_escrow',
+        'pal_reservation', 'arrival_activation', 'invalid_entity_recovery',
+        'single_player_roundtrip', 'listen_server', 'performance_100_pal', 'clean_install')) {
+        $entry = $evidence.checks.$gate
+        if ($null -eq $entry -or $entry.status -ne 'verified' -or [string]::IsNullOrWhiteSpace($entry.evidence)) {
+            throw "YEETWORKSHOP: RELEASE BLOCKED — runtime evidence unverified: $gate"
+        }
+        $root = [IO.Path]::GetFullPath($Workspace).TrimEnd('\') + '\'
+        $proof = [IO.Path]::GetFullPath((Join-Path $root $entry.evidence))
+        if (-not $proof.StartsWith($root, [StringComparison]::OrdinalIgnoreCase) -or
+            -not (Test-Path -LiteralPath $proof -PathType Leaf) -or
+            (Get-Item -LiteralPath $proof).Length -eq 0) {
+            throw "YEETWORKSHOP: RELEASE BLOCKED — evidence file missing or outside workspace: $gate"
+        }
+    }
     $terminalAsset = Join-Path $Workspace 'LogicModBuild\Content\Mods\YEET\Buildings\BP_YEETTerminal.uasset'
     $pakList = Join-Path $Workspace 'LogicModBuild\YEET-PakList.txt'
     if (-not (Test-Path -LiteralPath $terminalAsset -PathType Leaf)) {

@@ -7,6 +7,10 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Fail before creating or replacing any release output.
+if ($Mode -eq 'Release') {
+    & (Join-Path $PSScriptRoot 'validate-yeet-workshop.ps1') -Workspace $Workspace -ReleaseReady
+}
 $workspaceFull = [IO.Path]::GetFullPath($Workspace)
 $outputFull = [IO.Path]::GetFullPath($OutputRoot)
 $workspacePrefix = $workspaceFull.TrimEnd('\') + '\'

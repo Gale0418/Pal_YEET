@@ -39,6 +39,16 @@ function Get-TreeRows {
     })
 }
 
+function Assert-GameStopped {
+    # Enumerate once; access failures must block deployment rather than be ignored.
+    $running = @(Get-Process -ErrorAction Stop | Where-Object {
+        $_.ProcessName -match '^(Palworld|PalServer)(-|$)|^Pal-Win'
+    })
+    if ($running.Count -gt 0) {
+        throw 'YEETLOCALWORKSHOP: deployment blocked while Palworld or PalServer is running; close the game first.'
+    }
+}
+
 $workspaceFull = [IO.Path]::GetFullPath($Workspace).TrimEnd('\')
 $workshopFull = [IO.Path]::GetFullPath($WorkshopRoot).TrimEnd('\')
 if (-not (Test-Path -LiteralPath $workshopFull -PathType Container)) { throw 'Palworld WorkshopRootDir does not exist.' }
@@ -49,6 +59,7 @@ if (-not $PSCmdlet.ShouldProcess($target, 'Build, verify, and safely swap YEET l
     return
 }
 
+Assert-GameStopped
 & (Join-Path $PSScriptRoot 'package-yeet-workshop.ps1') -Mode Local -Workspace $workspaceFull
 $packageStage = [IO.Path]::GetFullPath((Join-Path $workspaceFull 'dist\workshop\YEET-local'))
 if (-not (Test-Path -LiteralPath $packageStage -PathType Container)) { throw "Packaged Workshop stage not found: $packageStage" }
@@ -62,7 +73,12 @@ if ($sourceRows.Count -eq 0) { throw 'Packaged Workshop payload is empty.' }
 
 # Copy into a clean sibling directory so stale files can never survive the swap.
 $staging = Resolve-SafeChildPath (Join-Path $workshopFull ('.' + $LocalFolderName + '.stage-' + [guid]::NewGuid().ToString('N'))) $workshopFull 'Workshop staging directory'
-$previous = Resolve-SafeChildPath (Join-Path $workshopFull ('.' + $LocalFolderName + '.previous-' + [guid]::NewGuid().ToString('N'))) $workshopFull 'Workshop previous directory'
+# Keep rollback payloads outside Steam's Workshop scan root to avoid duplicate mods.
+$backupRoot = Resolve-SafeChildPath (Join-Path $workspaceFull 'runtime-backups\workshop') $workspaceFull 'Workshop backup root'
+if ($backupRoot.StartsWith($workshopFull + '\', [StringComparison]::OrdinalIgnoreCase)) {
+    throw 'Workshop backups must be outside the Workshop scan root.'
+}
+$previous = Resolve-SafeChildPath (Join-Path $backupRoot ($LocalFolderName + '-' + [guid]::NewGuid().ToString('N'))) $backupRoot 'Workshop previous directory'
 $oldMoved = $false
 $targetSwapped = $false
 try {
@@ -80,12 +96,14 @@ try {
         }
     }
 
+    Assert-GameStopped
     if (Test-Path -LiteralPath $target) {
         if (-not (Test-Path -LiteralPath $target -PathType Container)) { throw "Refusing to replace non-directory target: $target" }
         $existingInfo = Join-Path $target 'Info.json'
         if (-not (Test-Path -LiteralPath $existingInfo -PathType Leaf)) { throw "Refusing to replace non-YEET directory: $target" }
         $existing = Get-Content -LiteralPath $existingInfo -Raw -Encoding UTF8 | ConvertFrom-Json
         if ($existing.PackageName -ne 'YEET') { throw "Refusing to replace PackageName=$($existing.PackageName)" }
+        New-Item -ItemType Directory -Path $backupRoot -Force | Out-Null
         Move-Item -LiteralPath $target -Destination $previous
         $oldMoved = $true
     }
@@ -101,8 +119,7 @@ try {
     }
 
     if ($oldMoved) {
-        try { Remove-SafeDirectory $previous $workshopFull 'Workshop previous directory' }
-        catch { Write-Warning "Workshop deployment completed, but old payload cleanup failed: $($_.Exception.Message)" }
+        Write-Output "previous_payload=$previous"
     }
     Write-Output 'YEETLOCALWORKSHOP: PASS'
     Write-Output "target=$target"

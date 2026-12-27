@@ -35,6 +35,7 @@
 !tests/run-lua-specs.py
 !tests/run-yeet-specs.ps1
 !tests/state_store_spec.lua
+!tests/state_store_io_spec.lua
 !tests/terminal_interaction_bridge_spec.py
 
 # First-party maintenance and validation scripts (the bundled dotnet runtime
@@ -141,3 +142,5 @@ Workshop/
 **/*.zip
 **/*.7z
 **/*.rar
+!tools/stage-yeet-save-recovery.ps1
+!tests/test-save-recovery-stage.ps1
